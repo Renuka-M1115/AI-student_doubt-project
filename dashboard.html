@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student AI Dashboard</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Poppins';
+            margin: 0;
+            background: #f4f7fb;
+        }
+
+        .navbar {
+            background: #111827;
+            color: white;
+            padding: 15px 30px;
+            font-size: 20px;
+        }
+
+        .container {
+            padding: 20px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px,1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+
+        .section {
+            margin-top: 30px;
+        }
+
+        .doubt {
+            background: white;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        button {
+            background: red;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            cursor: pointer;
+        }
+
+        canvas {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="navbar">📊 Student AI Dashboard</div>
+
+<div class="container">
+
+    <!-- Cards -->
+    <div class="cards">
+        <div class="card">
+            <h3>Users</h3>
+            <h1 id="users">0</h1>
+        </div>
+
+        <div class="card">
+            <h3>Doubts</h3>
+            <h1 id="doubts">0</h1>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="section">
+        <h2>📈 Subject Analysis</h2>
+        <canvas id="barChart"></canvas>
+    </div>
+
+    <!-- Doubts -->
+    <div class="section">
+        <h2>📋 Recent Doubts</h2>
+        <div id="doubtList"></div>
+    </div>
+
+</div>
+
+<script>
+const token = localStorage.getItem("token");
+
+// Analytics
+fetch("http://127.0.0.1:8000/analytics", {
+    headers: { "Authorization": "Bearer " + token }
+})
+.then(res => res.json())
+.then(data => {
+    document.getElementById("users").innerText = data.data.total_users;
+    document.getElementById("doubts").innerText = data.data.total_doubts;
+});
+
+// Load doubts
+function loadDoubts() {
+    fetch("http://127.0.0.1:8000/doubts", {
+        headers: { "Authorization": "Bearer " + token }
+    })
+    .then(res => res.json())
+    .then(data => {
+        const container = document.getElementById("doubtList");
+        container.innerHTML = "";
+
+        data.forEach(d => {
+            container.innerHTML += `
+                <div class="doubt">
+                    <span>${d.question}</span>
+                    <button onclick="deleteDoubt(${d.id})">Delete</button>
+                </div>
+            `;
+        });
+    });
+}
+
+// Delete doubt
+function deleteDoubt(id) {
+    fetch(`http://127.0.0.1:8000/delete_doubt/${id}`, {
+        method: "DELETE",
+        headers: { "Authorization": "Bearer " + token }
+    })
+    .then(() => loadDoubts());
+}
+
+loadDoubts();
+
+// Chart
+fetch("http://127.0.0.1:8000/subject-stats", {
+    headers: { "Authorization": "Bearer " + token }
+})
+.then(res => res.json())
+.then(data => {
+    const labels = data.map(d => d.subject);
+    const counts = data.map(d => d.count);
+
+    new Chart(document.getElementById("barChart"), {
+        type: "bar",
+        data: {
+            labels: labels,
+            datasets: [{
+                label: "Doubts per Subject",
+                data: counts
+            }]
+        }
+    });
+});
+</script>
+
+</body>
+</html>

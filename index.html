@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student AI Platform</title>
+</head>
+<body>
+
+<h2>Login</h2>
+
+<input type="text" id="username" placeholder="Username"><br><br>
+<input type="password" id="password" placeholder="Password"><br><br>
+
+<button onclick="login()">Login</button>
+
+<p id="message"></p>
+
+<hr>
+
+<h2>Submit Doubt</h2>
+
+<input type="text" id="question" placeholder="Question"><br><br>
+<input type="text" id="subject" placeholder="Subject"><br><br>
+<input type="text" id="topic" placeholder="Topic"><br><br>
+
+<button onclick="submitDoubt()">Submit</button>
+
+<p id="result"></p>
+
+<script>
+let token = "";
+
+// ---------------- LOGIN ----------------
+async function login() {
+    const username = document.getElementById("username").value;
+    const password = document.getElementById("password").value;
+
+    const res = await fetch("http://127.0.0.1:8000/login", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ username, password })
+    });
+
+    const data = await res.json();
+
+    if (res.ok) {
+        token = data.access_token;
+        document.getElementById("message").innerText = "Login Success ✅";
+    } else {
+        document.getElementById("message").innerText = data.detail;
+    }
+}
+
+// ---------------- SUBMIT DOUBT ----------------
+async function submitDoubt() {
+    const question = document.getElementById("question").value;
+    const subject = document.getElementById("subject").value;
+    const topic = document.getElementById("topic").value;
+
+    const res = await fetch("http://127.0.0.1:8000/submit_doubt", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+        },
+        body: JSON.stringify({ question, subject, topic })
+    });
+
+    const data = await res.json();
+
+    document.getElementById("result").innerText =
+        data.message || JSON.stringify(data);
+}
+</script>
+
+</body>
+</html>
